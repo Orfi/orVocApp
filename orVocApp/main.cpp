@@ -2,8 +2,10 @@
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QIcon>
+#include <QOpenGLContext>
 #include <QPixmap>
 #include <QQmlApplicationEngine>
+#include <QQuickWindow>
 #include <QQuickStyle>
 #include <QSplashScreen>
 #include "vocabmanager.h"
@@ -13,6 +15,18 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+
+    // Fall back to software rendering when OpenGL is unavailable (e.g. broken GLX),
+    // unless the user explicitly chose a backend via environment variables.
+    if (qEnvironmentVariableIsEmpty("QSG_RHI_BACKEND")
+        && qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND")) {
+        QOpenGLContext probe;
+        if (!probe.create()) {
+            qWarning("OpenGL context unavailable, falling back to software rendering");
+            QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+        }
+    }
+
     QQuickStyle::setStyle("Fusion");
     app.setOrganizationName("orVocApp");
     app.setApplicationName("orVocApp");
